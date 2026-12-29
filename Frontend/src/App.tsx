@@ -1,20 +1,35 @@
+
 import { Routes, Route, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
 import GuestRoute from "./components/GuestRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 import Navbar from "./components/layout/Navbar";
+import Footer from "./components/layout/Footer";
+import AdminLayout from "./components/layout/AdminLayout";
+
 import Hero from "./components/pages/Home";
 import About from "./components/pages/About";
 import Services from "./components/pages/Services";
 import Gallery from "./components/pages/Gallery";
 import Stats from "./components/pages/Stats";
 import Contact from "./components/pages/Contact";
-import Footer from "./components/layout/Footer";
-import BackgroundEffects from "./components/BackgroundEffects";
+
 import Invoice from "./components/pages/Invoice";
 import Login from "./components/pages/Login";
-import ProtectedRoute from "./components/ProtectedRoute";
+import ForgotPassword from "./components/pages/ForgotPassword";
+import ResetPassword from "./components/pages/ResetPassword";
+
+import ReceiptHistory from "./components/admin/ReceiptHistory";
+import VerifyReceipt from "./components/admin/VerifyReceipt";
+import ChangePassword from "./components/pages/ChangePassword";
+import Settings from "./components/pages/Settings";
+
+import BackgroundEffects from "./components/BackgroundEffects";
+import PwaUpdatePrompt from "./components/PwaUpdatePrompt";
+import ScrollToTop from "./components/ScrollToTop";
+import SyncManager from "./components/SyncManager";
 
 function ScrollToHash() {
   const location = useLocation();
@@ -54,19 +69,36 @@ function HomePage() {
   );
 }
 
+const adminPaths = [
+  "/invoice",
+  "/settings",
+  "/change-password",
+  "/admin/password",
+  "/admin/receipts",
+];
+
 const App = () => {
+  const location = useLocation();
+
+  const isAdminPage = adminPaths.includes(location.pathname);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden text-white">
       <BackgroundEffects />
 
-      <Navbar />
-
+      <PwaUpdatePrompt />
+      <ScrollToTop />
       <ScrollToHash />
+      <SyncManager />
+
+      <Navbar />
 
       <main className="relative z-10">
         <Routes>
+          {/* Public Home Page */}
           <Route path="/" element={<HomePage />} />
 
+          {/* Admin Authentication */}
           <Route
             path="/login"
             element={
@@ -77,17 +109,92 @@ const App = () => {
           />
 
           <Route
+            path="/forgot-password"
+            element={
+              <GuestRoute>
+                <ForgotPassword />
+              </GuestRoute>
+            }
+          />
+
+          <Route
+            path="/reset-password"
+            element={
+              <GuestRoute>
+                <ResetPassword />
+              </GuestRoute>
+            }
+          />
+
+          {/* Public Receipt Verification */}
+          <Route
+            path="/verify/:id"
+            element={<VerifyReceipt />}
+          />
+
+          {/* Protected Admin Pages */}
+          <Route
             path="/invoice"
             element={
               <ProtectedRoute>
-                <Invoice />
+                <AdminLayout>
+                  <Invoice />
+                </AdminLayout>
               </ProtectedRoute>
             }
           />
+
+          <Route
+            path="/admin/receipts"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <ReceiptHistory />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <Settings />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/change-password"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <ChangePassword />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/password"
+            element={
+              <ProtectedRoute>
+                <AdminLayout>
+                  <ChangePassword />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback */}
+          <Route path="*" element={<HomePage />} />
         </Routes>
       </main>
 
-      <Footer />
+      {/* Public website footer only */}
+      {!isAdminPage && <Footer />}
     </div>
   );
 };

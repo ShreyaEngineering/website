@@ -50,12 +50,7 @@ const Footer = () => {
               accuracy, durability, and efficiency.
             </p>
 
-            <div className="mt-6 inline-flex max-w-full items-center gap-2 border border-[#3A3A3D] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-[#7A7A7E]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F4B400]" />
-              <span className="break-words">
-                Est. workshop unit — Shyam Machine Shop
-              </span>
-            </div>
+            
           </div>
 
           {/* Quick Links */}

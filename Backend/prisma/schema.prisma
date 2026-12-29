@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  isActive     Boolean  @default(true)
+
+  sessions     AdminSession[]
+  resetTokens  PasswordResetToken[]
+  businessSettings BusinessSettings?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  receipts Receipt[]
+}
+
+model AdminSession {
+  id        String   @id
+  adminId   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  adminId   String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model BusinessSettings {
+  id           String   @id @default(uuid())
+  adminId      String   @unique
+
+  businessName String   @default("Shreya Engineering Works")
+  subUnit      String   @default("A Second Unit of Shyam Machine Shop")
+  ownerName    String   @default("Er. Murari Sharma")
+  gstin        String   @default("")
+  contact      String   @default("+91 88263 55698")
+
+  cgstPct      Float    @default(0)
+  sgstPct      Float    @default(0)
+  footerNote   String   @default("Thank You Visit Again !!")
+
+  admin        Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([adminId])
+}
+
+model Receipt {
+  id              String   @id
+  adminId         String
+  idempotencyKey  String
+  invoiceNo       String
+  receiptDate     DateTime
+  customerName    String   @default("")
+  customerPhone   String   @default("")
+  businessName    String
+  ownerName       String   @default("")
+  gstin           String   @default("")
+  businessContact String   @default("")
+  subUnit         String   @default("")
+  note            String   @default("")
+  receiptStatus   String   @default("issued")
+  items           Json
+  subtotal        Float
+  cgstPct         Float    @default(0)
+  sgstPct         Float    @default(0)
+  cgstAmount      Float    @default(0)
+  sgstAmount      Float    @default(0)
+  totalAmount     Float
+  deletedAt       DateTime?
+  clientUpdatedAt DateTime?
+
+  admin           Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([adminId, idempotencyKey])
+  @@index([adminId, receiptDate])
+  @@index([adminId, deletedAt])
+  @@index([invoiceNo])
+}

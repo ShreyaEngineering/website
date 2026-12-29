@@ -1,9 +1,13 @@
+
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { FiMenu, FiX } from "react-icons/fi";
-import { Link, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { HashLink } from "react-router-hash-link";
-import { logoutApi } from "../../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
 
 interface LinkItem {
@@ -18,12 +22,24 @@ const links: readonly LinkItem[] = [
   { id: "stats", label: "Stats" },
 ];
 
+const ADMIN_PATHS = [
+  "/invoice",
+  "/admin/receipts",
+  "/settings",
+  "/change-password",
+  "/admin/password",
+];
+
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const { authenticated, checkAuth } = useAuth();
+  const { authenticated, logout } = useAuth();
+
+  const isAdminPage =
+    authenticated && ADMIN_PATHS.includes(location.pathname);
 
   const handleCloseMenu = (): void => {
     setIsOpen(false);
@@ -35,36 +51,44 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     try {
-      await logoutApi();
-      await checkAuth();
-      navigate("/login");
+      await logout();
       setIsOpen(false);
+      navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
     }
   };
 
+  // Hide the navbar completely on desktop admin pages.
+  // Keep the mobile hamburger menu available.
   return (
     <motion.nav
       initial={{ y: -80 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.5 }}
-      className="fixed left-0 top-0 z-50 w-full bg-[#0B0B0C]"
+      className={`fixed left-0 top-0 z-50 w-full bg-[#0B0B0C] ${
+        isAdminPage ? "md:hidden" : ""
+      }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        {/* Logo — stamped equipment-tag style */}
-        <Link to="/" className="flex items-center gap-3">
+        {/* Logo */}
+        <Link
+          to="/"
+          onClick={handleCloseMenu}
+          className="flex items-center gap-3"
+        >
           <span className="flex h-9 w-9 items-center justify-center border-2 border-[#F4B400] font-mono text-sm font-bold text-[#F4B400]">
             SEW
           </span>
+
           <span className="font-[Oswald,_sans-serif] text-base font-semibold uppercase tracking-[0.15em] text-[#EDEDED]">
             Shreya Engineering Works
           </span>
         </Link>
 
-        {/* Desktop Menu */}
+        {/* Desktop Public Menu */}
         <div className="hidden items-center gap-8 md:flex">
-          {!authenticated ? (
+          {!authenticated && (
             <>
               {links.map((link) => (
                 <HashLink
@@ -74,6 +98,7 @@ const Navbar = () => {
                   className="group relative font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#9A9A9E] transition-colors duration-200 hover:text-[#EDEDED]"
                 >
                   {link.label}
+
                   <span className="absolute -bottom-1.5 left-0 h-[2px] w-0 bg-[#F4B400] transition-all duration-200 group-hover:w-full" />
                 </HashLink>
               ))}
@@ -92,31 +117,6 @@ const Navbar = () => {
               >
                 Contact Now
               </HashLink>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/"
-                className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#9A9A9E] transition-colors duration-200 hover:text-[#EDEDED]"
-              >
-                Home
-              </Link>
-
-              <Link
-                to="/invoice"
-                onClick={handleCloseMenu}
-                className="border border-[#3A3A3D] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-[#7A7A7E] transition-colors duration-200 hover:border-[#F4B400] hover:text-[#F4B400]"
-              >
-                Invoice
-              </Link>
-
-              <button
-                onClick={handleLogout}
-                className="group relative font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#D9483A] transition-colors duration-200 hover:text-[#E8695D]"
-              >
-                Logout
-                <span className="absolute -bottom-1.5 left-0 h-[2px] w-0 bg-[#D9483A] transition-all duration-200 group-hover:w-full" />
-              </button>
             </>
           )}
         </div>
@@ -195,6 +195,30 @@ const Navbar = () => {
                     Invoice
                   </Link>
 
+                  <Link
+                    to="/admin/receipts"
+                    onClick={handleCloseMenu}
+                    className="block font-mono text-xs uppercase tracking-[0.15em] text-[#9A9A9E] transition-colors hover:text-[#F4B400]"
+                  >
+                    Invoice History
+                  </Link>
+
+                  <Link
+                    to="/settings"
+                    onClick={handleCloseMenu}
+                    className="block font-mono text-xs uppercase tracking-[0.15em] text-[#9A9A9E] transition-colors hover:text-[#F4B400]"
+                  >
+                    Business Settings
+                  </Link>
+
+                  <Link
+                    to="/change-password"
+                    onClick={handleCloseMenu}
+                    className="block font-mono text-xs uppercase tracking-[0.15em] text-[#9A9A9E] transition-colors hover:text-[#F4B400]"
+                  >
+                    Password Settings
+                  </Link>
+
                   <button
                     onClick={handleLogout}
                     className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#D9483A] transition-colors hover:text-[#E8695D]"
@@ -208,7 +232,7 @@ const Navbar = () => {
         )}
       </AnimatePresence>
 
-      {/* Hazard stripe — the navbar's signature element, a nod to safety tape on a shop floor */}
+      {/* Hazard Stripe */}
       <div
         className="h-[3px] w-full"
         style={{
