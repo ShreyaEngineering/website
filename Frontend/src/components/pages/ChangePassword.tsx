@@ -1,15 +1,21 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
-import {
-  FiEye,
-  FiEyeOff,
-  FiLock,
-  FiCheckCircle,
-} from "react-icons/fi";
+import { FiEye, FiEyeOff, FiCheckCircle } from "react-icons/fi";
 
 import { changePasswordApi } from "../../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
+
+// text-base on phones stops iOS zooming into inputs
+const inputClass =
+  "w-full h-12 rounded-xl border border-[#2a2a2d] bg-[#161618] pl-4 pr-12 text-base md:text-sm text-[#EDEDED] outline-none transition-colors placeholder:text-[#626267] focus:border-[#F4B400] disabled:cursor-not-allowed disabled:opacity-60";
+
+const primaryButtonClass =
+  "h-12 w-full rounded-xl bg-[#F4B400] text-sm font-bold text-[#0B0B0C] transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50";
+
+// Holds the main button above the bottom tabs on phones
+const footerClass =
+  "sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] mt-auto bg-[#0B0B0C] py-3 md:static md:mt-4";
 
 export default function ChangePassword() {
   const navigate = useNavigate();
@@ -89,9 +95,6 @@ export default function ChangePassword() {
     navigate("/login", { replace: true });
   };
 
-  const inputClass =
-    "w-full border border-[#3A3A3D] bg-[#0B0B0C] py-3 pl-11 pr-12 text-sm text-[#EDEDED] outline-none transition-colors placeholder:text-[#626267] focus:border-[#F4B400] disabled:cursor-not-allowed disabled:opacity-60";
-
   const renderPasswordInput = (
     id: string,
     label: string,
@@ -99,30 +102,20 @@ export default function ChangePassword() {
     onChange: (value: string) => void,
     visible: boolean,
     toggleVisibility: () => void,
-    placeholder: string,
     autoComplete: string,
     minLength?: number
   ) => (
     <div>
-      <label
-        htmlFor={id}
-        className="mb-2 block font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#B0B0B4]"
-      >
+      <label htmlFor={id} className="mb-1.5 block text-sm text-[#9A9A9E]">
         {label}
       </label>
 
       <div className="relative">
-        <FiLock
-          size={17}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#77777D]"
-        />
-
         <input
           id={id}
           type={visible ? "text" : "password"}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
           autoComplete={autoComplete}
           minLength={minLength}
           required
@@ -135,7 +128,7 @@ export default function ChangePassword() {
           onClick={toggleVisibility}
           disabled={loading || success}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute right-0 top-0 flex h-full items-center px-4 text-[#85858A] transition-colors hover:text-[#F4B400]"
+          className="absolute right-0 top-0 flex h-full items-center px-4 text-[#85858A] hover:text-[#F4B400]"
         >
           {visible ? <FiEyeOff size={18} /> : <FiEye size={18} />}
         </button>
@@ -144,160 +137,123 @@ export default function ChangePassword() {
   );
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0B0C] px-4 py-24 sm:px-6">
-      <div className="w-full max-w-md overflow-hidden border border-[#29292D] bg-[#141416] shadow-2xl">
-        {/* Top Hazard Stripe */}
-        
+    <div className="flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col bg-[#0B0B0C] px-4 pt-4 md:min-h-screen md:px-6 md:pt-6">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col md:flex-none">
+        {/* Phones already show the title in the top bar */}
+        <h1 className="mb-6 hidden text-2xl font-semibold text-[#EDEDED] md:block">
+          Change Password
+        </h1>
 
-        <div className="p-6 sm:p-8">
-          {/* Page Heading */}
-          <div className="mb-7">
-            <div className="mb-4 flex h-11 w-11 items-center justify-center border border-[#F4B400]/40 bg-[#F4B400]/10 text-[#F4B400]">
-              <FiLock size={21} />
+        {success ? (
+          <div className="flex flex-1 flex-col">
+            <div className="py-8 text-center">
+              <FiCheckCircle size={48} className="mx-auto text-green-400" />
+
+              <h2 className="mt-4 text-xl font-semibold text-[#EDEDED]">
+                Password updated
+              </h2>
+
+              <p className="mt-2 text-sm leading-relaxed text-[#A0A0A5]">
+                Your previous login session has been invalidated. Please log in
+                again using your new password.
+              </p>
             </div>
 
-            <h1 className="font-mono text-xl font-bold uppercase tracking-[0.12em] text-[#EDEDED] sm:text-2xl">
-              Change Password
-            </h1>
-
-            <p className="mt-2 text-sm leading-relaxed text-[#89898E]">
-              Update your admin account password.
-            </p>
-          </div>
-
-          {success ? (
-            /* Success Message */
-            <div>
-              <div className="border border-green-500/30 bg-green-500/10 p-5">
-                <div className="flex items-center gap-3 text-green-400">
-                  <FiCheckCircle size={22} />
-
-                  <h2 className="font-mono text-sm font-bold uppercase tracking-wider">
-                    Password Updated
-                  </h2>
-                </div>
-
-                <p className="mt-3 text-sm leading-relaxed text-[#C5C5C8]">
-                  Your password has been changed successfully.
-                  Your previous login session has been invalidated.
-                  Please log in again using your new password.
-                </p>
-              </div>
-
+            <div className={footerClass}>
               <button
                 type="button"
                 onClick={handleContinue}
-                className="mt-6 w-full bg-[#F4B400] py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-[#0B0B0C] transition-opacity hover:opacity-90"
+                className={primaryButtonClass}
               >
                 Continue to Login
               </button>
             </div>
-          ) : (
-            /* Change Password Form */
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-5">
-                {/* Current Password */}
-                {renderPasswordInput(
-                  "currentPassword",
-                  "Current Password",
-                  currentPassword,
-                  setCurrentPassword,
-                  showCurrentPassword,
-                  () => setShowCurrentPassword((prev) => !prev),
-                  "Enter your current password",
-                  "current-password"
-                )}
-
-                {/* New Password */}
-                {renderPasswordInput(
-                  "newPassword",
-                  "New Password",
-                  newPassword,
-                  setNewPassword,
-                  showNewPassword,
-                  () => setShowNewPassword((prev) => !prev),
-                  "Enter your new password",
-                  "new-password",
-                  8
-                )}
-
-                {/* Confirm New Password */}
-                {renderPasswordInput(
-                  "confirmPassword",
-                  "Confirm New Password",
-                  confirmPassword,
-                  setConfirmPassword,
-                  showConfirmPassword,
-                  () => setShowConfirmPassword((prev) => !prev),
-                  "Re-enter your new password",
-                  "new-password",
-                  8
-                )}
-              </div>
-
-              {/* Password Requirement */}
-              <div className="mt-5 border border-[#343438] bg-[#0F0F11] p-3">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#A0A0A5]">
-                  Password Requirement
-                </p>
-
-                <p className="mt-1.5 text-xs text-[#77777D]">
-                  Your new password must contain at least 8 characters.
-                </p>
-
-                {newPassword && (
-                  <p
-                    className={`mt-2 text-xs ${
-                      newPassword.length >= 8
-                        ? "text-green-400"
-                        : "text-[#E8695D]"
-                    }`}
-                  >
-                    {newPassword.length >= 8
-                      ? "✓ Minimum length satisfied"
-                      : `${newPassword.length}/8 characters`}
-                  </p>
-                )}
-
-                {confirmPassword && (
-                  <p
-                    className={`mt-1 text-xs ${
-                      newPassword === confirmPassword
-                        ? "text-green-400"
-                        : "text-[#E8695D]"
-                    }`}
-                  >
-                    {newPassword === confirmPassword
-                      ? "✓ Passwords match"
-                      : "Passwords do not match"}
-                  </p>
-                )}
-              </div>
-
-              {/* Error Message */}
-              {error && (
-                <div
-                  role="alert"
-                  className="mt-5 border border-[#D9483A]/40 bg-[#D9483A]/10 p-3 text-sm leading-relaxed text-[#E8695D]"
-                >
-                  {error}
-                </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
+            <div className="space-y-4">
+              {renderPasswordInput(
+                "currentPassword",
+                "Current password",
+                currentPassword,
+                setCurrentPassword,
+                showCurrentPassword,
+                () => setShowCurrentPassword((prev) => !prev),
+                "current-password"
               )}
 
-              {/* Submit */}
+              {renderPasswordInput(
+                "newPassword",
+                "New password",
+                newPassword,
+                setNewPassword,
+                showNewPassword,
+                () => setShowNewPassword((prev) => !prev),
+                "new-password",
+                8
+              )}
+
+              {renderPasswordInput(
+                "confirmPassword",
+                "Confirm new password",
+                confirmPassword,
+                setConfirmPassword,
+                showConfirmPassword,
+                () => setShowConfirmPassword((prev) => !prev),
+                "new-password",
+                8
+              )}
+            </div>
+
+            {/* Password requirement */}
+            <div className="mt-3 space-y-1 px-1 text-xs">
+              <p
+                className={
+                  !newPassword
+                    ? "text-[#77777D]"
+                    : newPassword.length >= 8
+                      ? "text-green-400"
+                      : "text-[#E8695D]"
+                }
+              >
+                {newPassword.length >= 8 ? "✓ " : ""}At least 8 characters
+              </p>
+
+              {confirmPassword && (
+                <p
+                  className={
+                    newPassword === confirmPassword
+                      ? "text-green-400"
+                      : "text-[#E8695D]"
+                  }
+                >
+                  {newPassword === confirmPassword
+                    ? "✓ Passwords match"
+                    : "Passwords do not match"}
+                </p>
+              )}
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-[#D9483A]/40 bg-[#D9483A]/10 p-3 text-sm text-[#E8695D]"
+              >
+                {error}
+              </div>
+            )}
+
+            <div className={footerClass}>
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-6 w-full bg-[#F4B400] py-3 font-mono text-xs font-bold uppercase tracking-[0.15em] text-[#0B0B0C] transition-all hover:-translate-y-0.5 hover:opacity-90 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
+                className={primaryButtonClass}
               >
                 {loading ? "Updating Password..." : "Update Password"}
               </button>
-
-              {/* Cancel */}
-              
-            </form>
-          )}
-        </div>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
