@@ -5,6 +5,7 @@ import {
   getPendingReceipts,
   getReceipts,
   putReceipt,
+  deleteLocalReceipt,
   type ReceiptRecord,
 } from "./offlineReceipts";
 
@@ -69,7 +70,12 @@ export async function syncReceipts(): Promise<void> {
           sync_started_at: undefined,
         });
 
-        // Stop retrying the remaining records if authentication failed.
+        console.error(
+          `Receipt synchronization failed for ${receipt.invoice_no}:`,
+          error
+        );
+
+        // Stop processing if authentication failed.
         if (status === 401 || status === 403) break;
       }
     }
@@ -100,16 +106,30 @@ export async function loadReceiptHistory(): Promise<ReceiptRecord[]> {
       sync_state: "synced",
     }));
 
+    const remoteIds = new Set(remote.map(receipt => receipt.id));
+
+    // Update local records with the latest server data.
     for (const receipt of synced) {
       await putReceipt(receipt);
     }
 
-    const remoteIds = new Set(remote.map(receipt => receipt.id));
+    // Remove stale cached records that were previously synchronized
+    // but are no longer returned by the server.
+    for (const receipt of local) {
+      if (
+        receipt.sync_state === "synced" &&
+        !remoteIds.has(receipt.id)
+      ) {
+        await deleteLocalReceipt(receipt.id);
+      }
+    }
 
+    // Preserve genuinely unsynchronized local receipts.
     const localOnly = local.filter(
       receipt =>
-        !remoteIds.has(receipt.id) &&
-        !receipt.deleted_at
+        receipt.sync_state !== "synced" &&
+        !receipt.deleted_at &&
+        !remoteIds.has(receipt.id)
     );
 
     return [...synced, ...localOnly].sort(
@@ -138,9 +158,35 @@ export async function queueDeleteReceipt(
     sync_started_at: undefined,
   };
 
+  // Save the deletion locally first.
   await putReceipt(updated);
 
-  if (navigator.onLine) {
-    await syncReceipts();
+  if (!navigator.onLine) {
+    return;
   }
+
+  // Attempt to synchronize the deletion with the backend.
+  await syncReceipts();
+
+  // Verify that the server no longer returns the deleted receipt.
+  const response = await api.get("/receipts");
+
+  const remote = (response.data.receipts ?? []) as ReceiptRecord[];
+
+  const stillExists = remote.some(
+    item => item.id === receipt.id
+  );
+
+  if (stillExists) {
+    throw new Error(
+      "Receipt deletion has not been synchronized with the server."
+    );
+  }
+
+  // Mark the local deletion as synchronized.
+  await putReceipt({
+    ...updated,
+    sync_state: "synced",
+    sync_started_at: undefined,
+  });
 }
