@@ -1,8 +1,12 @@
-
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { resetPasswordApi } from "../../../api/authApi";
+
+// text-base stops iOS zooming into inputs
+const inputClass =
+  "w-full h-12 rounded-xl border border-[#2a2a2d] bg-[#161618] px-4 text-base text-[#EDEDED] outline-none transition-colors focus:border-[#F4B400]";
+const labelClass = "mb-1.5 block text-sm text-[#9A9A9E]";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -45,12 +49,25 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0B0C] px-4 py-10">
-      <div className="w-full max-w-md border border-[#232326] bg-[#141416]">
-        <div className="h-[3px] w-full bg-[#F4B400]" />
+    // Phones: full screen, covering the public navbar. Desktop: centered card.
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#0B0B0C] md:static md:z-auto md:flex md:min-h-screen md:items-center md:justify-center md:px-4 md:py-24">
+      <div className="flex min-h-full w-full flex-col md:block md:min-h-0 md:max-w-md md:overflow-hidden md:rounded-2xl md:border md:border-[#232326] md:bg-[#101012]">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-1 flex-col px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-8"
+        >
+          <Link
+            to="/login"
+            className="-ml-2 flex h-11 items-center self-start px-2 text-sm font-medium text-[#F4B400]"
+          >
+            ‹ Back to login
+          </Link>
 
-        <form onSubmit={handleSubmit} className="p-6 sm:p-8">
-          <h1 className="font-mono text-xl font-semibold uppercase tracking-widest text-[#EDEDED]">
+          <span className="mt-6 flex h-14 w-14 items-center justify-center border-2 border-[#F4B400] font-mono text-sm font-bold text-[#F4B400]">
+            SEW
+          </span>
+
+          <h1 className="mt-5 text-2xl font-semibold text-[#EDEDED]">
             Reset password
           </h1>
 
@@ -58,9 +75,7 @@ export default function ResetPassword() {
             Create a new password for your admin account.
           </p>
 
-          <label className="mt-6 mb-2 block font-mono text-xs uppercase tracking-widest text-[#9A9A9E]">
-            New password
-          </label>
+          <label className={`mt-8 ${labelClass}`}>New password</label>
           <input
             type="password"
             required
@@ -68,12 +83,10 @@ export default function ResetPassword() {
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-[#3A3A3D] bg-[#0B0B0C] px-4 py-3 text-sm text-[#EDEDED] outline-none focus:border-[#F4B400]"
+            className={inputClass}
           />
 
-          <label className="mt-5 mb-2 block font-mono text-xs uppercase tracking-widest text-[#9A9A9E]">
-            Confirm new password
-          </label>
+          <label className={`mt-4 ${labelClass}`}>Confirm new password</label>
           <input
             type="password"
             required
@@ -81,29 +94,28 @@ export default function ResetPassword() {
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full border border-[#3A3A3D] bg-[#0B0B0C] px-4 py-3 text-sm text-[#EDEDED] outline-none focus:border-[#F4B400]"
+            className={inputClass}
           />
 
           {error && (
-            <p className="mt-4 border border-[#D9483A]/40 bg-[#D9483A]/10 p-3 text-sm text-[#E8695D]">
+            <p
+              role="alert"
+              className="mt-4 rounded-xl border border-[#D9483A]/40 bg-[#D9483A]/10 p-3 text-sm text-[#E8695D]"
+            >
               {error}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading || !token}
-            className="mt-6 w-full bg-[#F4B400] py-3 font-mono text-xs font-bold uppercase tracking-widest text-[#0B0B0C] disabled:opacity-50"
-          >
-            {loading ? "Updating..." : "Update password"}
-          </button>
-
-          <Link
-            to="/login"
-            className="mt-6 block text-center font-mono text-xs text-[#F4B400] hover:text-[#EDEDED]"
-          >
-            Back to login
-          </Link>
+          {/* Sits at the bottom of the screen on phones, within thumb reach */}
+          <div className="mt-auto pt-6 md:mt-0">
+            <button
+              type="submit"
+              disabled={loading || !token}
+              className="h-12 w-full rounded-xl bg-[#F4B400] text-sm font-bold text-[#0B0B0C] transition-transform active:scale-95 disabled:opacity-50"
+            >
+              {loading ? "Updating..." : "Update password"}
+            </button>
+          </div>
         </form>
       </div>
     </div>

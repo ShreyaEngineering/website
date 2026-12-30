@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import jsPDF from 'jspdf'
+import { QRCodeSVG } from 'qrcode.react'
 import { loadReceiptHistory, queueDeleteReceipt } from '../../services/receiptSync'
 import type { ReceiptRecord } from '../../services/offlineReceipts'
 
@@ -34,6 +36,33 @@ const formatReceiptId = (id: string) => {
   ].join('-')
 }
 
+// Turn the QR code into a PNG that jsPDF can embed.
+const qrPng = (value: string) =>
+  new Promise<string>((resolve, reject) => {
+    const svg = renderToStaticMarkup(
+      <QRCodeSVG xmlns="http://www.w3.org/2000/svg" value={value} size={400} level="M" />,
+    )
+    const image = new Image()
+    image.onload = () => {
+      // White border around the code helps scanners
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 440
+      const context = canvas.getContext('2d')
+      if (!context) return reject(new Error('Canvas is not available'))
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, 440, 440)
+      context.drawImage(image, 20, 20, 400, 400)
+      resolve(canvas.toDataURL('image/png'))
+    }
+    image.onerror = () => reject(new Error('QR code could not be drawn'))
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  })
+
+const fieldClass =
+  'mt-1 w-full min-w-0 h-11 rounded-lg border border-[#2a2a2a] bg-[#0f0f0f] px-3 text-base md:text-sm text-[#f0ece4] outline-none focus:border-amber-400'
+const buttonClass =
+  'h-11 rounded-xl text-sm font-medium transition-transform active:scale-95 disabled:opacity-50'
+
 export default function ReceiptHistory() {
   const [rows, setRows] = useState<ReceiptRecord[]>([])
   const [query, setQuery] = useState('')
@@ -46,6 +75,8 @@ export default function ReceiptHistory() {
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [actionId, setActionId] = useState<string | null>(null)
+  // Layout only: whether the filter panel is open
+  const [showFilters, setShowFilters] = useState(false)
 
   const refresh = async () => {
     setBusy(true)
@@ -123,7 +154,7 @@ export default function ReceiptHistory() {
     setMaxAmount('')
   }
 
-  const download = (receipt: ReceiptRecord) => {
+  const download = async (receipt: ReceiptRecord) => {
     // Recreate the same 80mm thermal receipt layout used by the Invoice page.
     const pageWidth = 80
     const left = 5
@@ -223,12 +254,26 @@ export default function ReceiptHistory() {
 
     if (receipt.note) center(receipt.note, 8, true)
     y += 2
-    center('Scan to verify receipt', 6.5)
+
+    // The URL is not printed as text: wrapping it made viewers drop a hyphen.
+    // It is stored whole in the QR code and in the clickable area.
     const verificationUrl =
       `${window.location.origin}/verify/${formatReceiptId(receipt.id)}`
-    center(verificationUrl, 6)
 
-    pdf.save(`${safeText(receipt.invoice_no, 'receipt')}.pdf`)
+    try {
+      const qrSize = 24
+      const qrTop = y
+      pdf.addImage(await qrPng(verificationUrl), 'PNG', (pageWidth - qrSize) / 2, y, qrSize, qrSize)
+      y += qrSize + 3
+      center('Scan or tap to verify receipt', 6.5)
+      pdf.link((pageWidth - contentWidth) / 2, qrTop, contentWidth, y - qrTop, {
+        url: verificationUrl,
+      })
+      pdf.save(`${safeText(receipt.invoice_no, 'receipt')}.pdf`)
+    } catch (err) {
+      console.error('PDF generation failed:', err)
+      window.alert('PDF could not be created. Please try again.')
+    }
   }
 
   const remove = async (receipt: ReceiptRecord) => {
@@ -273,165 +318,115 @@ export default function ReceiptHistory() {
   const invalidAmountRange = Boolean(
     minAmount !== '' && maxAmount !== '' && Number(minAmount) > Number(maxAmount),
   )
+  const filterCount = [from, to, minAmount, maxAmount].filter(Boolean).length
+  const emptyClass =
+    'rounded-2xl border border-[#242424] bg-[#161616] p-8 text-center text-sm text-[#888]'
 
   return (
-    <main className="min-h-screen bg-[#0f0f0f] px-4 pb-8 pt-28 text-[#f0ece4] sm:px-6 sm:pt-8 ">
-      <div className="mx-auto max-w-1xl">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            
-            <h1 className="mt-2 text-2xl font-semibold">Receipt History</h1>
-            <p className="mt-1 text-xs text-[#888]">
-              {rows.length} receipt{rows.length === 1 ? '' : 's'} · Sorted newest first
-            </p>
-          </div>
+    <div className="bg-[#0f0f0f] pb-6 text-[#f0ece4] md:min-h-screen">
+      {/* Search bar stays in reach while scrolling */}
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 bg-[#0f0f0f] px-4 py-3 md:top-0 md:px-6">
+        <h1 className="mb-3 hidden text-2xl font-semibold md:block">Receipt History</h1>
+        <div className="flex gap-2">
+          <input
+            type="search"
+            aria-label="Search receipts"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search invoice, name, phone"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#2a2a2a] bg-[#1c1c1c] px-4 text-base outline-none focus:border-amber-400 md:text-sm"
+          />
           <button
-            onClick={() => void refresh()}
-            disabled={busy}
-            className="border border-[#444] px-4 py-2 text-xs text-[#ddd] transition-colors hover:border-amber-400 hover:text-amber-400 disabled:opacity-50"
+            type="button"
+            onClick={() => setShowFilters((open) => !open)}
+            aria-expanded={showFilters}
+            className={`${buttonClass} px-4 ${showFilters || filterCount ? 'bg-amber-400 text-black' : 'border border-[#333]'}`}
           >
+            Filters{filterCount ? ` (${filterCount})` : ''}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-4 md:px-6">
+        {showFilters && (
+          <section className="mb-4 rounded-2xl border border-[#242424] bg-[#161616] p-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <label className="min-w-0 text-xs text-[#999]">
+                From date
+                <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className={fieldClass} />
+              </label>
+              <label className="min-w-0 text-xs text-[#999]">
+                To date
+                <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className={fieldClass} />
+              </label>
+              <label className="min-w-0 text-xs text-[#999]">
+                Minimum (₹)
+                <input type="number" min="0" step="0.01" value={minAmount} onChange={(event) => setMinAmount(event.target.value)} className={fieldClass} />
+              </label>
+              <label className="min-w-0 text-xs text-[#999]">
+                Maximum (₹)
+                <input type="number" min="0" step="0.01" value={maxAmount} onChange={(event) => setMaxAmount(event.target.value)} className={fieldClass} />
+              </label>
+            </div>
+
+            {invalidRange && (
+              <p className="mt-3 text-xs text-red-400">The From date must be on or before the To date.</p>
+            )}
+            {invalidAmountRange && (
+              <p className="mt-3 text-xs text-red-400">Minimum amount cannot exceed maximum amount.</p>
+            )}
+
+            <button type="button" onClick={clearFilters} className="mt-3 text-sm text-amber-400">
+              Clear filters
+            </button>
+          </section>
+        )}
+
+        <div className="mb-3 flex items-center justify-between text-xs text-[#888]">
+          <span>{filtered.length} of {rows.length} receipts, newest first</span>
+          <button type="button" onClick={() => void refresh()} disabled={busy} className="h-9 px-2 text-amber-400 disabled:opacity-50">
             {busy ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
 
-        <section className="mb-5 rounded-xl border border-[#242424] bg-[#161616] p-4">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="mono text-xs uppercase tracking-widest text-amber-400">Filter receipts</h2>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-xs text-[#999] underline transition-colors hover:text-amber-400"
-            >
-              Clear filters
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-xs text-[#999] sm:col-span-2">
-              Search
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Invoice number, customer, phone, business…"
-                className="mt-1 w-full min-w-0 border border-[#333] bg-[#0f0f0f] px-3 py-3 text-sm text-[#f0ece4] outline-none focus:border-amber-400"
-              />
-            </label>
-
-            
-
-         
-
-            <label className="text-xs text-[#999]">
-              From date
-              <input
-                type="date"
-                value={from}
-                max={to || undefined}
-                onChange={(event) => setFrom(event.target.value)}
-                className="mt-1 w-full border border-[#333] bg-[#0f0f0f] px-3 py-3 text-sm text-[#f0ece4] outline-none focus:border-amber-400"
-              />
-            </label>
-
-            <label className="text-xs text-[#999]">
-              To date
-              <input
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(event) => setTo(event.target.value)}
-                className="mt-1 w-full border border-[#333] bg-[#0f0f0f] px-3 py-3 text-sm text-[#f0ece4] outline-none focus:border-amber-400"
-              />
-            </label>
-
-            <label className="text-xs text-[#999]">
-              Minimum amount (₹)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={minAmount}
-                onChange={(event) => setMinAmount(event.target.value)}
-                placeholder="No minimum"
-                className="mt-1 w-full border border-[#333] bg-[#0f0f0f] px-3 py-3 text-sm text-[#f0ece4] outline-none focus:border-amber-400"
-              />
-            </label>
-
-            <label className="text-xs text-[#999]">
-              Maximum amount (₹)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={maxAmount}
-                onChange={(event) => setMaxAmount(event.target.value)}
-                placeholder="No maximum"
-                className="mt-1 w-full border border-[#333] bg-[#0f0f0f] px-3 py-3 text-sm text-[#f0ece4] outline-none focus:border-amber-400"
-              />
-            </label>
-          </div>
-
-          {invalidRange && (
-            <p className="mt-3 text-xs text-red-400">The From date must be on or before the To date.</p>
-          )}
-          {invalidAmountRange && (
-            <p className="mt-3 text-xs text-red-400">Minimum amount cannot exceed maximum amount.</p>
-          )}
-        </section>
-
-        <div className="mb-3 flex items-center justify-between text-xs text-[#888]">
-          <span>Showing {filtered.length} of {rows.length} receipts</span>
-        </div>
-
         {error ? (
-          <div className="rounded-xl border border-red-900 bg-[#161616] p-8 text-center text-sm text-red-300">
+          <div className="rounded-2xl border border-red-900 bg-[#161616] p-8 text-center text-sm text-red-300">
             {error}
             <button onClick={() => void refresh()} className="ml-2 underline">Try again</button>
           </div>
         ) : busy && rows.length === 0 ? (
           <p className="py-12 text-center text-sm text-[#888]">Loading receipts…</p>
         ) : invalidRange || invalidAmountRange ? (
-          <p className="rounded-xl border border-[#242424] bg-[#161616] p-8 text-center text-sm text-[#888]">
-            Correct the filter ranges to see matching receipts.
-          </p>
+          <p className={emptyClass}>Correct the filter ranges to see matching receipts.</p>
         ) : filtered.length === 0 ? (
-          <p className="rounded-xl border border-[#242424] bg-[#161616] p-8 text-center text-sm text-[#888]">
-            No receipts match your filters.
-          </p>
+          <p className={emptyClass}>No receipts match your filters.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="grid gap-3 xl:grid-cols-2">
             {filtered.map((receipt) => (
-              <article key={receipt.id} className="rounded-xl border border-[#242424] bg-[#161616] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="mono text-sm text-amber-400">{receipt.invoice_no}</p>
-                    <h2 className="mt-1 font-medium">{receipt.customer_name || 'Walk-in customer'}</h2>
-                    <p className="mt-1 text-xs text-[#888]">
-                      {receipt.customer_phone || 'No phone'} · {dateLabel(receipt.receipt_date)}
-                    </p>
+              <article key={receipt.id} className="min-w-0 rounded-2xl border border-[#242424] bg-[#161616] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-medium">{receipt.customer_name || 'Walk-in customer'}</h2>
+                    <p className="mt-1 text-xs text-amber-400">{receipt.invoice_no}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-lg font-semibold">₹{Number(receipt.total_amount).toLocaleString('en-IN')}</p>
-
-                  </div>
+                  <p className="shrink-0 text-lg font-semibold">
+                    ₹{Number(receipt.total_amount).toLocaleString('en-IN')}
+                  </p>
                 </div>
+                <p className="mt-2 text-xs text-[#888]">{receipt.customer_phone || 'No phone'}</p>
+                <p className="mt-1 text-xs text-[#888]">{dateLabel(receipt.receipt_date)}</p>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    onClick={() => download(receipt)}
-                    className="min-h-10 border border-[#444] px-3 text-xs transition-colors hover:border-amber-400 hover:text-amber-400"
-                  >
-                    Download PDF
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <button onClick={() => void download(receipt)} className={`${buttonClass} bg-amber-400 text-black`}>
+                    PDF
                   </button>
-                  <button
-                    onClick={() => whatsapp(receipt)}
-                    className="min-h-10 border border-green-700 px-3 text-xs text-green-400 transition-colors hover:bg-green-950"
-                  >
+                  <button onClick={() => whatsapp(receipt)} className={`${buttonClass} bg-green-600 text-white`}>
                     WhatsApp
                   </button>
                   <button
                     onClick={() => void remove(receipt)}
                     disabled={actionId === receipt.id}
-                    className="min-h-10 border border-red-900 px-3 text-xs text-red-400 transition-colors hover:bg-red-950 disabled:opacity-50"
+                    className={`${buttonClass} border border-red-900 text-red-400`}
                   >
                     {actionId === receipt.id ? 'Deleting…' : 'Delete'}
                   </button>
@@ -441,6 +436,6 @@ export default function ReceiptHistory() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   )
 }
