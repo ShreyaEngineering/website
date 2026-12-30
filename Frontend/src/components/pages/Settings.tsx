@@ -1,10 +1,6 @@
-
 import { useEffect, useState } from "react";
 import {
-  FiBriefcase,
   FiSave,
-  FiPercent,
-  FiFileText,
   FiCheckCircle,
   FiAlertCircle,
   FiLoader,
@@ -18,11 +14,13 @@ import {
 
 import type { BusinessSettings } from "../../../api/settingsApi";
 
+// text-base on phones stops iOS zooming into inputs
 const inputClass =
-  "w-full rounded-lg border border-[#2a2a2a] bg-[#0f0f0f] px-4 py-3 text-sm text-[#f0ece4] outline-none transition-colors placeholder:text-[#555] focus:border-[#F4B400]";
+  "w-full min-w-0 min-h-12 rounded-xl border border-[#2a2a2a] bg-[#0f0f0f] px-4 py-3 text-base md:text-sm text-[#f0ece4] outline-none transition-colors placeholder:text-[#555] focus:border-[#F4B400]";
 
-const labelClass =
-  "mb-2 block font-mono text-xs uppercase tracking-wider text-[#888]";
+const labelClass = "mb-1.5 block text-xs text-[#9a9a9a]";
+const headingClass = "mb-2 px-1 text-sm font-semibold";
+const cardClass = "rounded-2xl border border-[#252525] bg-[#161616] p-4 md:p-6";
 
 export default function Settings() {
   const [settings, setSettings] = useState<BusinessSettings>(
@@ -119,112 +117,62 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0f0f0f] text-[#F4B400]">
+      <div className="flex min-h-[60dvh] items-center justify-center bg-[#0f0f0f] text-[#F4B400]">
         <FiLoader className="mr-3 animate-spin" size={22} />
-        <span className="font-mono text-sm">LOADING SETTINGS...</span>
+        <span className="text-sm">Loading settings…</span>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] px-4 pb-16 pt-6 text-[#f0ece4]">
-      <div className="mx-auto max-w-8xl">
-        <div className="mb-8 border-b border-[#292929] pb-6">
-          
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Business Settings
-          </h1>
-
-          <p className="mt-2 text-sm text-[#777]">
-            Manage the information automatically displayed on your invoices.
-          </p>
-        </div>
-
-        {message && (
-          <div
-            role="status"
-            className="mb-6 flex items-center gap-3 rounded-lg border border-green-900 bg-green-950/30 p-4 text-sm text-green-400"
-          >
-            <FiCheckCircle size={18} />
-            {message}
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 flex items-center gap-3 rounded-lg border border-red-900 bg-red-950/30 p-4 text-sm text-red-400"
-          >
-            <FiAlertCircle size={18} />
-            {error}
-          </div>
-        )}
+    <div className="bg-[#0f0f0f] px-4 pt-4 text-[#f0ece4] md:min-h-screen md:px-6 md:pt-6">
+      <div className="mx-auto max-w-3xl">
+        <h1 className="mb-6 hidden text-2xl font-semibold md:block">
+          Business Settings
+        </h1>
 
         <form onSubmit={handleSave} className="space-y-6">
-          {/* BUSINESS DETAILS */}
-          <section className="rounded-xl border border-[#252525] bg-[#161616] p-5 sm:p-7">
-            <div className="mb-6 flex items-center gap-3 border-b border-[#292929] pb-4">
-              <div className="rounded-lg bg-[#F4B400]/10 p-3 text-[#F4B400]">
-                <FiBriefcase size={20} />
-              </div>
-
-              <div>
-                <h2 className="font-semibold">Business Details</h2>
-                <p className="mt-1 text-xs text-[#666]">
-                  Information printed in the invoice header.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <section>
+            <h2 className={headingClass}>Business details</h2>
+            <div className={`${cardClass} grid grid-cols-1 gap-4 sm:grid-cols-2`}>
               <div className="sm:col-span-2">
-                <label className={labelClass}>Business Name *</label>
+                <label className={labelClass}>Business name *</label>
                 <input
                   required
                   maxLength={150}
                   value={settings.businessName}
-                  onChange={(e) =>
-                    updateField("businessName", e.target.value)
-                  }
-                  placeholder="Business Name"
+                  onChange={(e) => updateField("businessName", e.target.value)}
                   className={inputClass}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className={labelClass}>Sub Unit / Description</label>
+                <label className={labelClass}>Sub unit / description</label>
                 <input
                   maxLength={200}
                   value={settings.subUnit}
-                  onChange={(e) =>
-                    updateField("subUnit", e.target.value)
-                  }
-                  placeholder="Sub Unit / Description"
+                  onChange={(e) => updateField("subUnit", e.target.value)}
                   className={inputClass}
                 />
               </div>
 
               <div>
-                <label className={labelClass}>Owner Name</label>
+                <label className={labelClass}>Owner name</label>
                 <input
                   maxLength={150}
                   value={settings.ownerName}
-                  onChange={(e) =>
-                    updateField("ownerName", e.target.value)
-                  }
-                  placeholder="Owner Name"
+                  onChange={(e) => updateField("ownerName", e.target.value)}
                   className={inputClass}
                 />
               </div>
 
               <div>
-                <label className={labelClass}>Contact Number</label>
+                <label className={labelClass}>Contact number</label>
                 <input
+                  type="tel"
                   maxLength={30}
                   value={settings.contact}
-                  onChange={(e) =>
-                    updateField("contact", e.target.value)
-                  }
+                  onChange={(e) => updateField("contact", e.target.value)}
                   placeholder="+91 XXXXX XXXXX"
                   className={inputClass}
                 />
@@ -238,129 +186,117 @@ export default function Settings() {
                   onChange={(e) =>
                     updateField("gstin", e.target.value.toUpperCase())
                   }
-                  placeholder="Enter GSTIN"
                   className={inputClass}
                 />
               </div>
             </div>
           </section>
 
-          {/* TAX SETTINGS */}
-          <section className="rounded-xl border border-[#252525] bg-[#161616] p-5 sm:p-7">
-            <div className="mb-6 flex items-center gap-3 border-b border-[#292929] pb-4">
-              <div className="rounded-lg bg-[#F4B400]/10 p-3 text-[#F4B400]">
-                <FiPercent size={20} />
+          <section>
+            <h2 className={headingClass}>Tax</h2>
+            <div className={cardClass}>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className={labelClass}>CGST (%)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="28"
+                    step="0.01"
+                    value={settings.cgstPct}
+                    onChange={(e) =>
+                      updateField("cgstPct", Number(e.target.value))
+                    }
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>SGST (%)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="28"
+                    step="0.01"
+                    value={settings.sgstPct}
+                    onChange={(e) =>
+                      updateField("sgstPct", Number(e.target.value))
+                    }
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
-              <div>
-                <h2 className="font-semibold">Tax Settings</h2>
-                <p className="mt-1 text-xs text-[#666]">
-                  Tax percentages applied automatically to invoices.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div>
-                <label className={labelClass}>CGST Percentage (%)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="28"
-                  step="0.01"
-                  value={settings.cgstPct}
-                  onChange={(e) =>
-                    updateField("cgstPct", Number(e.target.value))
-                  }
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>SGST Percentage (%)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="28"
-                  step="0.01"
-                  value={settings.sgstPct}
-                  onChange={(e) =>
-                    updateField("sgstPct", Number(e.target.value))
-                  }
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 rounded-lg border border-[#292929] bg-[#0f0f0f] p-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-[#888]">Total GST Rate</span>
-                <span className="font-mono font-semibold text-[#F4B400]">
+              <div className="mt-4 flex justify-between border-t border-[#292929] pt-4 text-sm">
+                <span className="text-[#888]">Total GST rate</span>
+                <span className="font-semibold text-[#F4B400]">
                   {(settings.cgstPct + settings.sgstPct).toFixed(2)}%
                 </span>
               </div>
             </div>
           </section>
 
-          {/* FOOTER */}
-          <section className="rounded-xl border border-[#252525] bg-[#161616] p-5 sm:p-7">
-            <div className="mb-6 flex items-center gap-3 border-b border-[#292929] pb-4">
-              <div className="rounded-lg bg-[#F4B400]/10 p-3 text-[#F4B400]">
-                <FiFileText size={20} />
-              </div>
-
-              <div>
-                <h2 className="font-semibold">Invoice Footer</h2>
-                <p className="mt-1 text-xs text-[#666]">
-                  Customize the message displayed at the bottom of receipts.
-                </p>
-              </div>
+          <section>
+            <h2 className={headingClass}>Invoice footer</h2>
+            <div className={cardClass}>
+              <label className={labelClass}>Footer note</label>
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={settings.footerNote}
+                onChange={(e) => updateField("footerNote", e.target.value)}
+                placeholder="Thank You Visit Again !!"
+                className={`${inputClass} resize-y`}
+              />
+              <p className="mt-1 text-right text-xs text-[#666]">
+                {settings.footerNote.length}/500
+              </p>
             </div>
-
-            <label className={labelClass}>Footer Note</label>
-            <textarea
-              rows={3}
-              maxLength={500}
-              value={settings.footerNote}
-              onChange={(e) =>
-                updateField("footerNote", e.target.value)
-              }
-              placeholder="Thank You Visit Again !!"
-              className={`${inputClass} resize-y`}
-            />
-
-            <p className="mt-2 text-right text-xs text-[#555]">
-              {settings.footerNote.length}/500
-            </p>
           </section>
 
-          {/* SAVE */}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="rounded-lg border border-[#333] px-6 py-3 font-mono text-xs uppercase tracking-wider text-[#aaa] transition-colors hover:border-[#F4B400] hover:text-[#F4B400]"
-            >
-              Cancel
-            </button>
+          {/* Stays above the bottom tabs; messages show here so they are seen */}
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-[#252528] bg-[#101012] px-4 py-3 md:bottom-0 md:mx-0 md:rounded-t-2xl">
+            {message && (
+              <p role="status" className="mb-2 flex items-center gap-2 text-sm text-green-400">
+                <FiCheckCircle size={16} className="shrink-0" />
+                {message}
+              </p>
+            )}
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex items-center justify-center gap-3 rounded-lg bg-[#F4B400] px-7 py-3 font-mono text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-[#ffd04a] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saving ? (
-                <>
-                  <FiLoader className="animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <FiSave size={16} />
-                  Save Settings
-                </>
-              )}
-            </button>
+            {error && (
+              <p role="alert" className="mb-2 flex items-center gap-2 text-sm text-red-400">
+                <FiAlertCircle size={16} className="shrink-0" />
+                {error}
+              </p>
+            )}
+
+            <div className="grid grid-cols-[1fr_2fr] gap-2 md:flex md:justify-end">
+              <button
+                type="button"
+                onClick={() => window.history.back()}
+                className="h-12 rounded-xl border border-[#333] px-6 text-sm font-medium text-[#aaa] transition-transform active:scale-95"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#F4B400] px-8 text-sm font-bold text-black transition-transform active:scale-95 disabled:opacity-60"
+              >
+                {saving ? (
+                  <>
+                    <FiLoader className="animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <FiSave size={16} />
+                    Save settings
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>
