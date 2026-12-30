@@ -89,7 +89,7 @@ export default function VerifyReceipt() {
     <main className="flex min-h-screen items-center justify-center bg-[#0f0f0f] px-4 text-[#f0ece4]">
       <section className="w-full max-w-md border border-[#292929] bg-[#161616] p-6 text-center">
         <p className="mono text-xs tracking-widest text-amber-400">
-          SEW / RECEIPT VERIFICATION
+          RECEIPT VERIFICATION
         </p>
 
         <h1 className="my-5 text-2xl font-semibold">

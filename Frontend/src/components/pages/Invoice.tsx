@@ -92,6 +92,14 @@ const defaultData = (): InvoiceData => {
   }
 }
 
+// Screen styles only. text-base on phones stops iOS zooming into inputs.
+const inputClass =
+  'w-full min-w-0 h-11 bg-[#0f0f0f] border border-[#2a2a2a] rounded-lg px-3 text-base md:text-sm text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors'
+const labelClass = 'block text-xs text-[#8a8a8a] mb-1'
+const cardClass = 'bg-[#161616] border border-[#222] rounded-2xl p-4 md:p-6'
+const actionClass =
+  'h-12 rounded-xl text-sm font-semibold active:scale-95 transition-transform disabled:opacity-50'
+
 export default function Invoice() {
   const receiptRef = useRef<HTMLDivElement>(null)
 
@@ -100,6 +108,9 @@ export default function Invoice() {
   const [saving, setSaving] = useState(false)
   const [settingsLoading, setSettingsLoading] = useState(true)
   const [saveMessage, setSaveMessage] = useState('')
+
+  // Layout only: which panel is visible on small screens
+  const [view, setView] = useState<'edit' | 'preview'>('edit')
 
   const receiptId = useRef(crypto.randomUUID())
 
@@ -448,48 +459,27 @@ ${data.contact}`
       }}
     >
       {/* Business Header */}
-      <div
-        style={{
-          textAlign: 'center',
-          marginBottom: '8px',
-        }}
-      >
-        <div
-          style={{
-            fontWeight: 'bold',
-            fontSize: '14px',
-          }}
-        >
+      <div style={{ textAlign: 'center', marginBottom: '8px' }}>
+        <div style={{ fontWeight: 'bold', fontSize: '14px' }}>
           {data.businessName || 'Business Name'}
         </div>
 
         {data.subUnit && (
-          <div style={{ fontSize: '11px' }}>
-            {data.subUnit}
-          </div>
+          <div style={{ fontSize: '11px' }}>{data.subUnit}</div>
         )}
 
         {data.ownerName && (
-          <div style={{ fontSize: '11px' }}>
-            {data.ownerName}
-          </div>
+          <div style={{ fontSize: '11px' }}>{data.ownerName}</div>
         )}
 
         {data.gstin && (
-          <div
-            style={{
-              fontSize: '10px',
-              marginTop: '2px',
-            }}
-          >
+          <div style={{ fontSize: '10px', marginTop: '2px' }}>
             GSTIN: {data.gstin}
           </div>
         )}
 
         {data.contact && (
-          <div style={{ fontSize: '10px' }}>
-            Contact: {data.contact}
-          </div>
+          <div style={{ fontSize: '10px' }}>Contact: {data.contact}</div>
         )}
       </div>
 
@@ -499,17 +489,11 @@ ${data.contact}`
       <Row label="Date/Time" value={data.dateTime} />
 
       {data.customerName && (
-        <Row
-          label="Customer"
-          value={data.customerName}
-        />
+        <Row label="Customer" value={data.customerName} />
       )}
 
       {data.customerMobile && (
-        <Row
-          label="Mobile"
-          value={data.customerMobile}
-        />
+        <Row label="Mobile" value={data.customerMobile} />
       )}
 
       <Divider />
@@ -525,49 +509,17 @@ ${data.contact}`
         }}
       >
         <span style={{ flex: 1 }}>Item</span>
-
-        <span
-          style={{
-            width: '30px',
-            textAlign: 'right',
-          }}
-        >
-          Qty
-        </span>
-
-        <span
-          style={{
-            width: '60px',
-            textAlign: 'right',
-          }}
-        >
-          Rate
-        </span>
-
-        <span
-          style={{
-            width: '65px',
-            textAlign: 'right',
-          }}
-        >
-          Amt
-        </span>
+        <span style={{ width: '30px', textAlign: 'right' }}>Qty</span>
+        <span style={{ width: '60px', textAlign: 'right' }}>Rate</span>
+        <span style={{ width: '65px', textAlign: 'right' }}>Amt</span>
       </div>
 
       <DashLine />
 
       {/* Line Items */}
       {data.items.map(item => (
-        <div
-          key={item.id}
-          style={{ marginBottom: '3px' }}
-        >
-          <div
-            style={{
-              fontWeight: '500',
-              fontSize: '11px',
-            }}
-          >
+        <div key={item.id} style={{ marginBottom: '3px' }}>
+          <div style={{ fontWeight: '500', fontSize: '11px' }}>
             {item.name || '—'}
           </div>
 
@@ -579,31 +531,9 @@ ${data.contact}`
             }}
           >
             <span style={{ flex: 1 }} />
-
-            <span
-              style={{
-                width: '30px',
-                textAlign: 'right',
-              }}
-            >
-              {item.qty}
-            </span>
-
-            <span
-              style={{
-                width: '60px',
-                textAlign: 'right',
-              }}
-            >
-              {fmt(item.rate)}
-            </span>
-
-            <span
-              style={{
-                width: '65px',
-                textAlign: 'right',
-              }}
-            >
+            <span style={{ width: '30px', textAlign: 'right' }}>{item.qty}</span>
+            <span style={{ width: '60px', textAlign: 'right' }}>{fmt(item.rate)}</span>
+            <span style={{ width: '65px', textAlign: 'right' }}>
               {fmt(item.qty * item.rate)}
             </span>
           </div>
@@ -613,35 +543,12 @@ ${data.contact}`
       <DashLine />
 
       {/* Tax and Totals */}
-      <Row
-        label="Subtotal"
-        value={fmt(subtotal)}
-      />
-
-      <Row
-        label={`CGST (${data.cgstPct}%)`}
-        value={fmt(cgstAmt)}
-      />
-
-      <Row
-        label={`SGST (${data.sgstPct}%)`}
-        value={fmt(sgstAmt)}
-      />
-
-      <Row
-        label="GST Total"
-        value={fmt(cgstAmt + sgstAmt)}
-      />
-
-      <Row
-        label="Gross Total"
-        value={fmt(gross)}
-      />
-
-      <Row
-        label="Round Off"
-        value={fmt(roundOff)}
-      />
+      <Row label="Subtotal" value={fmt(subtotal)} />
+      <Row label={`CGST (${data.cgstPct}%)`} value={fmt(cgstAmt)} />
+      <Row label={`SGST (${data.sgstPct}%)`} value={fmt(sgstAmt)} />
+      <Row label="GST Total" value={fmt(cgstAmt + sgstAmt)} />
+      <Row label="Gross Total" value={fmt(gross)} />
+      <Row label="Round Off" value={fmt(roundOff)} />
 
       <DashLine />
 
@@ -656,10 +563,7 @@ ${data.contact}`
         }}
       >
         <span>Grand Total</span>
-
-        <span>
-          ₹{grandTotal.toLocaleString('en-IN')}
-        </span>
+        <span>₹{grandTotal.toLocaleString('en-IN')}</span>
       </div>
 
       <DashLine />
@@ -677,13 +581,7 @@ ${data.contact}`
       </div>
 
       {/* QR Code */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          marginTop: '10px',
-        }}
-      >
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
         <QRCodeSVG
           value={`${window.location.origin}/verify/${receiptId.current}`}
           size={92}
@@ -691,14 +589,48 @@ ${data.contact}`
         />
       </div>
 
-      <div
-        style={{
-          textAlign: 'center',
-          fontSize: '8px',
-          marginTop: '3px',
-        }}
-      >
+      <div style={{ textAlign: 'center', fontSize: '8px', marginTop: '3px' }}>
         Scan to verify receipt
+      </div>
+    </div>
+  )
+
+  // Print, PDF and WhatsApp buttons (shown in the phone bar and desktop column)
+  const actions = (
+    <div className="space-y-2">
+      {saveMessage && (
+        <p role="status" className="text-center text-xs text-amber-300">
+          {saveMessage}
+        </p>
+      )}
+
+      <div className="grid grid-cols-[1fr_1fr_2fr] gap-2">
+        <button
+          type="button"
+          onClick={thermalPrint}
+          disabled={settingsLoading}
+          className={`${actionClass} border border-[#333] text-[#ccc] hover:border-amber-400`}
+        >
+          Print
+        </button>
+
+        <button
+          type="button"
+          onClick={downloadPDF}
+          disabled={saving || settingsLoading}
+          className={`${actionClass} bg-amber-400 text-black hover:bg-amber-300`}
+        >
+          {saving ? '…' : 'PDF'}
+        </button>
+
+        <button
+          type="button"
+          onClick={sendReceiptWhatsApp}
+          disabled={saving || settingsLoading}
+          className={`${actionClass} bg-green-600 text-white hover:bg-green-500`}
+        >
+          {saving ? 'Preparing…' : 'WhatsApp'}
+        </button>
       </div>
     </div>
   )
@@ -707,275 +639,180 @@ ${data.contact}`
     <>
       {/* Hidden print root */}
       {createPortal(
-        <div
-          id="print-root"
-          style={{ display: 'none' }}
-        >
+        <div id="print-root" style={{ display: 'none' }}>
           {receipt}
         </div>,
         document.getElementById('root')!
       )}
 
-      <div className="min-h-screen bg-[#0f0f0f] text-[#f0ece4] pt-15">
-
-        <div className="max-w-6xl mx-auto  grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
-
-          {/* FORM SIDE */}
-          <div className="space-y-6">
-
-            <div className="mb-8 border-b border-[#292929] pb-6">
-          
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Invoice Generation Interface
-          </h1>
-
-          <p className="mt-2 text-sm text-[#777]">
-            Manage the information automatically displayed on your invoices.
-          </p>
+      <div className="bg-[#0f0f0f] text-[#f0ece4] pb-36 lg:min-h-screen lg:pb-8">
+        {/* Edit / Preview switch (phones and tablets) */}
+        <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-0 z-30 bg-[#0f0f0f] px-4 py-3 lg:hidden">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#1c1c1c] p-1">
+            {(['edit', 'preview'] as const).map(v => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setView(v)}
+                aria-pressed={view === v}
+                className={`h-9 rounded-lg text-sm font-medium ${view === v ? 'bg-amber-400 text-black' : 'text-[#999]'}`}
+              >
+                {v === 'edit' ? 'Edit' : 'Preview'}
+              </button>
+            ))}
+          </div>
         </div>
 
+        <div className="relative max-w-6xl mx-auto px-4 lg:p-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8">
+          {/* FORM SIDE */}
+          <div className={`space-y-4 min-w-0 ${view === 'edit' ? '' : 'hidden lg:block'}`}>
+            <h1 className="hidden md:block text-2xl font-semibold">New invoice</h1>
+
             {/* Invoice Details */}
-            <section className="bg-[#161616] border border-[#222] rounded-xl p-6">
-              <h2 className="mono text-xs text-amber-400 tracking-widest mb-4 uppercase">
-                Invoice Details
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
+            <section className={cardClass}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-[#555] mono block mb-1">
-                    Invoice No
-                  </label>
-
-                  <input
-                    value={data.invoiceNo}
-                    onChange={e => set('invoiceNo', e.target.value)}
-                    className="w-full bg-[#0f0f0f] border border-[#2a2a2a] rounded px-3 py-2 text-sm text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs text-[#555] mono block mb-1">
-                    Date / Time
-                  </label>
-
-                  <div className="flex gap-2">
-                    <input
-                      value={data.dateTime}
-                      onChange={e => set('dateTime', e.target.value)}
-                      className="flex-1 bg-[#0f0f0f] border border-[#2a2a2a] rounded px-3 py-2 text-sm text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors mono"
-                    />
-
-                    <button
-                      onClick={refreshDateTime}
-                      title="Set to now"
-                      className="px-3 py-2 border border-[#2a2a2a] rounded text-[#555] hover:border-amber-400 hover:text-amber-400 transition-all text-sm"
-                    >
-                      ↻
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs text-[#555] mono block mb-1">
-                    Customer Name
-                  </label>
-
+                  <label className={labelClass}>Customer Name</label>
                   <input
                     value={data.customerName}
                     onChange={e => set('customerName', e.target.value)}
-                    className="w-full bg-[#0f0f0f] border border-[#2a2a2a] rounded px-3 py-2 text-sm text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors mono"
+                    className={inputClass}
                     placeholder="Customer Name"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs text-[#555] mono block mb-1">
-                    Customer Mobile
-                  </label>
-
+                  <label className={labelClass}>Customer Mobile</label>
                   <input
+                    type="tel"
                     value={data.customerMobile}
                     onChange={e => set('customerMobile', e.target.value)}
-                    className="w-full bg-[#0f0f0f] border border-[#2a2a2a] rounded px-3 py-2 text-sm text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors mono"
+                    className={inputClass}
                     placeholder="+91 XXXXX XXXXX"
                   />
                 </div>
 
+                <div>
+                  <label className={labelClass}>Invoice No</label>
+                  <input
+                    value={data.invoiceNo}
+                    onChange={e => set('invoiceNo', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Date / Time</label>
+                  <div className="flex gap-2">
+                    <input
+                      value={data.dateTime}
+                      onChange={e => set('dateTime', e.target.value)}
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={refreshDateTime}
+                      title="Set to now"
+                      className="h-11 w-11 shrink-0 rounded-lg border border-[#2a2a2a] text-amber-400 hover:border-amber-400"
+                    >
+                      ↻
+                    </button>
+                  </div>
+                </div>
               </div>
             </section>
 
             {/* Line Items */}
-            <section className="bg-[#161616] border border-[#222] rounded-xl p-6">
+            <h2 className="pt-2 text-sm font-semibold">Items</h2>
 
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="mono text-xs text-amber-400 tracking-widest uppercase">
-                  Line Items
-                </h2>
+            {data.items.map(item => (
+              <section key={item.id} className={cardClass}>
+                <div className="flex gap-2">
+                  <input
+                    value={item.name}
+                    onChange={e => updateItem(item.id, 'name', e.target.value)}
+                    className={inputClass}
+                    placeholder="Item name or service"
+                  />
 
-                <button
-                  onClick={addItem}
-                  className="mono text-xs px-3 py-1.5 border border-amber-400 text-amber-400 hover:bg-amber-400 hover:text-black transition-all rounded"
-                >
-                  + ADD ITEM
-                </button>
-              </div>
+                  {data.items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      aria-label="Remove item"
+                      className="h-11 w-11 shrink-0 text-xl text-[#888] hover:text-red-400"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <div className="mt-3 grid grid-cols-[1fr_1.5fr_1.5fr] gap-2 items-end">
+                  <div>
+                    <label className={labelClass}>Qty</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={item.qty}
+                      onChange={e => updateItem(item.id, 'qty', +e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
 
-                  <thead>
-                    <tr className="text-left">
-                      <th className="mono text-xs text-[#444] pb-3 font-normal">
-                        ITEM / SERVICE
-                      </th>
+                  <div>
+                    <label className={labelClass}>Rate (₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={item.rate}
+                      onChange={e => updateItem(item.id, 'rate', +e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
 
-                      <th className="mono text-xs text-[#444] pb-3 font-normal w-20 text-right">
-                        QTY
-                      </th>
+                  <div className="min-w-0 pb-3 text-right">
+                    <span className={labelClass}>Amount</span>
+                    <span className="text-sm break-words">
+                      ₹{fmt(item.qty * item.rate)}
+                    </span>
+                  </div>
+                </div>
+              </section>
+            ))}
 
-                      <th className="mono text-xs text-[#444] pb-3 font-normal w-28 text-right">
-                        RATE (₹)
-                      </th>
-
-                      <th className="mono text-xs text-[#444] pb-3 font-normal w-28 text-right">
-                        AMOUNT
-                      </th>
-
-                      <th className="w-8" />
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {data.items.map(item => (
-                      <tr
-                        key={item.id}
-                        className="border-t border-[#1e1e1e]"
-                      >
-                        <td className="py-2 pr-3">
-                          <input
-                            value={item.name}
-                            onChange={e =>
-                              updateItem(item.id, 'name', e.target.value)
-                            }
-                            className="w-full bg-[#0f0f0f] border border-[#2a2a2a] rounded px-2 py-1.5 text-sm text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors"
-                            placeholder="Item name or service"
-                          />
-                        </td>
-
-                        <td className="py-2 pr-3">
-                          <input
-                            type="number"
-                            min="1"
-                            value={item.qty}
-                            onChange={e =>
-                              updateItem(item.id, 'qty', +e.target.value)
-                            }
-                            className="w-full bg-[#0f0f0f] border border-[#2a2a2a] rounded px-2 py-1.5 text-sm text-right text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors mono"
-                          />
-                        </td>
-
-                        <td className="py-2 pr-3">
-                          <input
-                            type="number"
-                            min="0"
-                            value={item.rate}
-                            onChange={e =>
-                              updateItem(item.id, 'rate', +e.target.value)
-                            }
-                            className="w-full bg-[#0f0f0f] border border-[#2a2a2a] rounded px-2 py-1.5 text-sm text-right text-[#f0ece4] focus:border-amber-400 focus:outline-none transition-colors mono"
-                          />
-                        </td>
-
-                        <td className="py-2 pr-3 text-right mono text-[#f0ece4]">
-                          ₹{fmt(item.qty * item.rate)}
-                        </td>
-
-                        <td className="py-2">
-                          {data.items.length > 1 && (
-                            <button
-                              onClick={() => removeItem(item.id)}
-                              className="text-[#444] hover:text-red-400 transition-colors text-lg leading-none"
-                            >
-                              ×
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-
-                </table>
-              </div>
-            </section>
-
+            <button
+              type="button"
+              onClick={addItem}
+              className="w-full h-12 rounded-xl border border-dashed border-amber-400/60 text-sm font-medium text-amber-400 hover:bg-amber-400/10"
+            >
+              + Add item
+            </button>
           </div>
 
-          {/* RECEIPT PREVIEW SIDE */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
-
-            <div className="mono text-xs text-[#444] tracking-widest mb-3 uppercase">
-              Live Preview
-            </div>
-
-            <div
-              className="bg-white rounded-lg shadow-2xl overflow-hidden"
-              style={{
-                maxWidth: '300px',
-                margin: '0 auto',
-              }}
-            >
+          {/* RECEIPT PREVIEW SIDE
+              Moved off-screen (not display:none) while editing, so PDF capture still works */}
+          <div
+            className={`lg:w-auto lg:sticky lg:top-6 lg:self-start ${view === 'preview' ? '' : 'absolute -left-[9999px] top-0 w-[300px]'}`}
+          >
+            <div className="mx-auto max-w-[300px] overflow-hidden rounded-lg bg-white shadow-2xl">
               {receipt}
             </div>
 
-            <div
-              className="flex flex-col gap-2 mt-4"
-              style={{
-                maxWidth: '300px',
-                margin: '12px auto 0',
-              }}
-            >
-
-              {saveMessage && (
-                <p
-                  role="status"
-                  className="text-center text-[11px] text-amber-300"
-                >
-                  {saveMessage}
-                </p>
-              )}
-
-              {/* Print and PDF */}
-              <div className="flex gap-2">
-                <button
-                  onClick={thermalPrint}
-                  disabled={settingsLoading}
-                  className="flex-1 mono text-xs py-2.5 border border-[#333] text-[#888] hover:border-amber-400 hover:text-amber-400 transition-all rounded"
-                >
-                  🖨 PRINT
-                </button>
-
-                <button
-                  onClick={downloadPDF}
-                  disabled={saving || settingsLoading}
-                  className="flex-1 mono text-xs py-2.5 bg-amber-400 text-black font-semibold hover:bg-amber-300 transition-all rounded disabled:opacity-50"
-                >
-                  {saving ? '…' : '↓ PDF'}
-                </button>
-              </div>
-
-              {/* WhatsApp */}
-              <button
-                onClick={sendReceiptWhatsApp}
-                disabled={saving || settingsLoading}
-                className="w-full mono text-xs py-2.5 bg-green-600 text-white hover:bg-green-500 transition-all rounded"
-              >
-                {saving ? 'PREPARING…' : '📱 SEND ON WHATSAPP'}
-              </button>
-
+            <div className="hidden lg:block mx-auto mt-4 max-w-[300px]">
+              {actions}
             </div>
           </div>
+        </div>
 
+        {/* Total and actions, above the bottom tabs */}
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[#252528] bg-[#101012] px-4 py-3 md:bottom-0 md:left-64 lg:hidden">
+          <div className="mb-2 flex items-baseline justify-between">
+            <span className="text-xs text-[#999]">Grand total</span>
+            <span className="text-xl font-bold">
+              ₹{grandTotal.toLocaleString('en-IN')}
+            </span>
+          </div>
+          {actions}
         </div>
       </div>
     </>

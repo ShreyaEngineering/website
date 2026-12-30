@@ -1,4 +1,3 @@
-
 const CACHE_PREFIX = 'sew-shell-'
 const CACHE_NAME = `${CACHE_PREFIX}v4`
 

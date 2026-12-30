@@ -77,10 +77,19 @@ const adminPaths = [
   "/admin/receipts",
 ];
 
+const authPaths = [
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+];
+
 const App = () => {
   const location = useLocation();
 
   const isAdminPage = adminPaths.includes(location.pathname);
+  const isAuthPage = authPaths.includes(location.pathname);
+
+  const hideFooter = isAdminPage || isAuthPage;
 
   return (
     <div className="relative min-h-screen overflow-x-hidden text-white">
@@ -193,8 +202,8 @@ const App = () => {
         </Routes>
       </main>
 
-      {/* Public website footer only */}
-      {!isAdminPage && <Footer />}
+      {/* Hide footer on authentication and admin pages */}
+      {!hideFooter && <Footer />}
     </div>
   );
 };

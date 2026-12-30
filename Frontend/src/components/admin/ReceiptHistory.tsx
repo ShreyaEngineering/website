@@ -19,6 +19,21 @@ const safeText = (value: unknown, fallback = '-') =>
     ? fallback
     : String(value)
 
+// Normalize UUID formatting so verification links always use the canonical ID.
+const formatReceiptId = (id: string) => {
+  const hex = String(id).replace(/-/g, '').toLowerCase()
+
+  if (!/^[0-9a-f]{32}$/.test(hex)) return id
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-')
+}
+
 export default function ReceiptHistory() {
   const [rows, setRows] = useState<ReceiptRecord[]>([])
   const [query, setQuery] = useState('')
@@ -209,7 +224,9 @@ export default function ReceiptHistory() {
     if (receipt.note) center(receipt.note, 8, true)
     y += 2
     center('Scan to verify receipt', 6.5)
-    center(`${window.location.origin}/verify/${receipt.id}`, 6)
+    const verificationUrl =
+      `${window.location.origin}/verify/${formatReceiptId(receipt.id)}`
+    center(verificationUrl, 6)
 
     pdf.save(`${safeText(receipt.invoice_no, 'receipt')}.pdf`)
   }

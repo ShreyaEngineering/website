@@ -59,16 +59,15 @@ const Navbar = () => {
     }
   };
 
-  // Hide the navbar completely on desktop admin pages.
-  // Keep the mobile hamburger menu available.
+  // Admin pages get their own navigation from AdminLayout.
+  if (isAdminPage) return null;
+
   return (
     <motion.nav
       initial={{ y: -80 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.5 }}
-      className={`fixed left-0 top-0 z-50 w-full bg-[#0B0B0C] ${
-        isAdminPage ? "md:hidden" : ""
-      }`}
+      className="fixed left-0 top-0 z-50 w-full bg-[#0B0B0C]"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
         {/* Logo */}
