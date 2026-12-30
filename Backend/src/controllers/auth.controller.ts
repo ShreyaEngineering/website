@@ -52,19 +52,21 @@ const changeSchema = z.object({
 // COOKIE CONFIGURATION
 // -----------------------------
 
+
 const cookieOptions = {
   httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: "lax" as const,
+  secure: true,
+  sameSite: "none" as const,
   path: "/",
 };
 
 const setAuthCookie = (res: Response, token: string) => {
   res.cookie(env.COOKIE_NAME, token, {
     ...cookieOptions,
-    maxAge: 24 * 60 * 60 * 1000,
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 };
+
 
 const clearAuthCookie = (res: Response) => {
   res.clearCookie(env.COOKIE_NAME, cookieOptions);
