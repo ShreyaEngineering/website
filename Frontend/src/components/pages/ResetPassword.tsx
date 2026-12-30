@@ -50,11 +50,11 @@ export default function ResetPassword() {
 
   return (
     // Phones: full screen, covering the public navbar. Desktop: centered card.
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#0B0B0C] md:static md:z-auto md:flex md:min-h-screen md:items-center md:justify-center md:px-4 md:py-24">
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#0B0B0C] md:static md:z-auto md:flex md:min-h-screen md:items-start md:justify-center md:px-4 md:pt-24 md:pb-10">
       <div className="flex min-h-full w-full flex-col md:block md:min-h-0 md:max-w-md md:overflow-hidden md:rounded-2xl md:border md:border-[#232326] md:bg-[#101012]">
         <form
           onSubmit={handleSubmit}
-          className="flex flex-1 flex-col px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-8"
+          className="flex flex-1 flex-col px-5 pt-[calc(0.25rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-8"
         >
           <Link
             to="/login"
@@ -63,11 +63,11 @@ export default function ResetPassword() {
             ‹ Back to login
           </Link>
 
-          <span className="mt-6 flex h-14 w-14 items-center justify-center border-2 border-[#F4B400] font-mono text-sm font-bold text-[#F4B400]">
+          <span className="mt-2 flex h-14 w-14 items-center justify-center border-2 border-[#F4B400] font-mono text-sm font-bold text-[#F4B400]">
             SEW
           </span>
 
-          <h1 className="mt-5 text-2xl font-semibold text-[#EDEDED]">
+          <h1 className="mt-4 text-2xl font-semibold text-[#EDEDED]">
             Reset password
           </h1>
 
@@ -75,7 +75,7 @@ export default function ResetPassword() {
             Create a new password for your admin account.
           </p>
 
-          <label className={`mt-8 ${labelClass}`}>New password</label>
+          <label className={`mt-6 ${labelClass}`}>New password</label>
           <input
             type="password"
             required
