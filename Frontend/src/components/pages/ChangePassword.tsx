@@ -13,6 +13,12 @@ import {
 import { changePasswordApi } from "../../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
 
+type FieldErrors = {
+  currentPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
+};
+
 const inputClass =
   "h-12 w-full rounded-xl border border-[#303034] bg-[#19191c] pl-4 pr-12 text-base text-[#EDEDED] outline-none transition-all duration-200 placeholder:text-[#66666d] focus:border-[#F4B400] focus:bg-[#1d1d20] focus:ring-2 focus:ring-[#F4B400]/10 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
@@ -34,33 +40,92 @@ export default function ChangePassword() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const validateFields = (): boolean => {
+    const errors: FieldErrors = {};
+
+    if (!currentPassword.trim()) {
+      errors.currentPassword = "Please enter your current password.";
+    }
+
+    if (!newPassword) {
+      errors.newPassword = "Please enter a new password.";
+    } else if (newPassword.length < 8) {
+      errors.newPassword = "Password must contain at least 8 characters.";
+    } else if (newPassword === currentPassword) {
+      errors.newPassword =
+        "New password must be different from current password.";
+    }
+
+    if (!confirmPassword) {
+      errors.confirmPassword = "Please confirm your new password.";
+    } else if (newPassword !== confirmPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleCurrentPasswordChange = (value: string) => {
+    setCurrentPassword(value);
+    setError("");
+
+    setFieldErrors((prev) => ({
+      ...prev,
+      currentPassword: value.trim()
+        ? undefined
+        : prev.currentPassword,
+      newPassword:
+        newPassword && value === newPassword
+          ? "New password must be different from current password."
+          : undefined,
+    }));
+  };
+
+  const handleNewPasswordChange = (value: string) => {
+    setNewPassword(value);
+    setError("");
+
+    setFieldErrors((prev) => ({
+      ...prev,
+      newPassword: !value
+        ? prev.newPassword
+        : value.length < 8
+          ? "Password must contain at least 8 characters."
+          : value === currentPassword
+            ? "New password must be different from current password."
+            : undefined,
+      confirmPassword:
+        confirmPassword && value !== confirmPassword
+          ? "Passwords do not match."
+          : undefined,
+    }));
+  };
+
+  const handleConfirmPasswordChange = (value: string) => {
+    setConfirmPassword(value);
+    setError("");
+
+    setFieldErrors((prev) => ({
+      ...prev,
+      confirmPassword: !value
+        ? prev.confirmPassword
+        : value !== newPassword
+          ? "Passwords do not match."
+          : undefined,
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setError("Please fill in all three password fields.");
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setError("New password must contain at least 8 characters.");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setError("New password and confirm password do not match.");
-      return;
-    }
-
-    if (currentPassword === newPassword) {
-      setError("New password must be different from current password.");
-      return;
-    }
+    if (!validateFields()) return;
 
     try {
       setLoading(true);
@@ -70,6 +135,7 @@ export default function ChangePassword() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setFieldErrors({});
     } catch (err: unknown) {
       if (isAxiosError(err)) {
         const status = err.response?.status;
@@ -105,9 +171,10 @@ export default function ChangePassword() {
     visible: boolean,
     toggleVisibility: () => void,
     autoComplete: string,
+    fieldError?: string,
     minLength?: number
   ) => (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <label
         htmlFor={id}
         className="block text-[13px] font-medium tracking-wide text-[#B5B5BA]"
@@ -125,7 +192,13 @@ export default function ChangePassword() {
           minLength={minLength}
           required
           disabled={loading || success}
-          className={inputClass}
+          aria-invalid={Boolean(fieldError)}
+          aria-describedby={fieldError ? `${id}-error` : undefined}
+          className={`${inputClass} ${
+            fieldError
+              ? "border-red-500/60 focus:border-red-400 focus:ring-red-500/10"
+              : ""
+          }`}
         />
 
         <button
@@ -138,6 +211,17 @@ export default function ChangePassword() {
           {visible ? <FiEyeOff size={19} /> : <FiEye size={19} />}
         </button>
       </div>
+
+      {fieldError && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="flex items-start gap-1.5 break-words text-xs leading-5 text-red-400"
+        >
+          <span className="mt-0.5 shrink-0">!</span>
+          <span>{fieldError}</span>
+        </p>
+      )}
     </div>
   );
 
@@ -167,7 +251,7 @@ export default function ChangePassword() {
                 Password updated
               </h2>
 
-              <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#A0A0A5]">
+              <p className="mx-auto mt-3 max-w-sm break-words px-1 text-[13px] leading-6 text-[#A0A0A5] sm:text-sm">
                 Your previous login session has been invalidated. Please log
                 in again using your new password.
               </p>
@@ -208,10 +292,11 @@ export default function ChangePassword() {
                   "currentPassword",
                   "Current password",
                   currentPassword,
-                  setCurrentPassword,
+                  handleCurrentPasswordChange,
                   showCurrentPassword,
                   () => setShowCurrentPassword((prev) => !prev),
-                  "current-password"
+                  "current-password",
+                  fieldErrors.currentPassword
                 )}
 
                 <div className="border-t border-[#29292d]" />
@@ -220,10 +305,11 @@ export default function ChangePassword() {
                   "newPassword",
                   "New password",
                   newPassword,
-                  setNewPassword,
+                  handleNewPasswordChange,
                   showNewPassword,
                   () => setShowNewPassword((prev) => !prev),
                   "new-password",
+                  fieldErrors.newPassword,
                   8
                 )}
 
@@ -231,10 +317,11 @@ export default function ChangePassword() {
                   "confirmPassword",
                   "Confirm new password",
                   confirmPassword,
-                  setConfirmPassword,
+                  handleConfirmPasswordChange,
                   showConfirmPassword,
                   () => setShowConfirmPassword((prev) => !prev),
                   "new-password",
+                  fieldErrors.confirmPassword,
                   8
                 )}
               </div>
@@ -280,7 +367,7 @@ export default function ChangePassword() {
             {error && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm leading-5 text-red-300"
+                className="mt-4 w-full break-words rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-3 text-[13px] leading-5 text-red-300 sm:px-4 sm:text-sm"
               >
                 {error}
               </div>

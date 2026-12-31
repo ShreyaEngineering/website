@@ -1,6 +1,8 @@
 
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { useEffect } from "react";
+
+import { useAuth } from "./context/AuthContext";
 
 import GuestRoute from "./components/GuestRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -69,6 +71,24 @@ function HomePage() {
   );
 }
 
+// Redirect authenticated admins to Invoice when they open the root URL.
+function HomeEntry() {
+  const { authenticated, loading } = useAuth();
+
+  // Wait until the existing session has been verified.
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0B0B0C]" />
+    );
+  }
+
+  if (authenticated) {
+    return <Navigate to="/invoice" replace />;
+  }
+
+  return <HomePage />;
+}
+
 const adminPaths = [
   "/invoice",
   "/settings",
@@ -104,8 +124,8 @@ const App = () => {
 
       <main className="relative z-10">
         <Routes>
-          {/* Public Home Page */}
-          <Route path="/" element={<HomePage />} />
+          {/* Home: authenticated admins go directly to Invoice */}
+          <Route path="/" element={<HomeEntry />} />
 
           {/* Admin Authentication */}
           <Route
@@ -202,7 +222,6 @@ const App = () => {
         </Routes>
       </main>
 
-      {/* Hide footer on authentication and admin pages */}
       {!hideFooter && <Footer />}
     </div>
   );
